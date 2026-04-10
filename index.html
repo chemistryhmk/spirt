@@ -1,0 +1,226 @@
+
+<h2 class="sr-only">Интерактивный тренажёр: цепочка превращений спиртов — 20 реакций</h2>
+<style>
+* { box-sizing: border-box; }
+.trainer { padding: 1rem 0; font-family: var(--font-sans); }
+.chain-display { background: var(--color-background-secondary); border-radius: var(--border-radius-lg); border: 0.5px solid var(--color-border-tertiary); padding: 1rem; margin-bottom: 1.5rem; min-height: 64px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.chain-item { display: flex; align-items: center; gap: 4px; }
+.substance-pill { background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: 20px; padding: 4px 10px; font-size: 13px; font-weight: 500; color: var(--color-text-primary); white-space: nowrap; }
+.arrow-block { display: flex; flex-direction: column; align-items: center; gap: 1px; margin: 0 2px; }
+.arrow-cond { font-size: 10px; color: var(--color-text-secondary); max-width: 80px; text-align: center; line-height: 1.2; }
+.arrow-line { font-size: 16px; color: var(--color-text-secondary); line-height: 1; }
+.step-panel { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+.step-num { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 0.75rem; }
+.step-question { font-size: 15px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 1rem; }
+.current-substance { display: inline-block; background: #E6F1FB; color: #0C447C; border-radius: 20px; padding: 3px 10px; font-size: 14px; font-weight: 500; }
+.section-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 6px; font-weight: 500; letter-spacing: 0.03em; text-transform: uppercase; }
+.options-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1rem; }
+.opt-btn {
+  background: var(--color-background-primary);
+  border: 2px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-md);
+  padding: 7px 13px;
+  font-size: 13px;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  transition: background 0.1s, border-color 0.1s, color 0.1s;
+  outline: none;
+}
+.opt-btn:hover:not(:disabled) { background: var(--color-background-secondary); border-color: var(--color-border-secondary); }
+.opt-btn.selected {
+  background: #B5D4F4;
+  border-color: #185FA5;
+  color: #042C53;
+  font-weight: 500;
+}
+.opt-btn.correct {
+  background: #C0DD97;
+  border-color: #3B6D11;
+  color: #173404;
+  font-weight: 500;
+}
+.opt-btn.wrong {
+  background: #F7C1C1;
+  border-color: #A32D2D;
+  color: #501313;
+  font-weight: 500;
+}
+.opt-btn:disabled { cursor: default; }
+.feedback { font-size: 14px; padding: 8px 12px; border-radius: var(--border-radius-md); margin-bottom: 1rem; display: none; }
+.feedback.show { display: block; }
+.feedback.ok { background: #EAF3DE; color: #3B6D11; border: 0.5px solid #97C459; }
+.feedback.fail { background: #FCEBEB; color: #A32D2D; border: 0.5px solid #F09595; }
+.confirm-btn { background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 8px 20px; font-size: 14px; cursor: pointer; color: var(--color-text-primary); }
+.confirm-btn:hover:not(:disabled) { background: var(--color-background-secondary); }
+.confirm-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.next-btn { background: #185FA5; border: none; border-radius: var(--border-radius-md); padding: 8px 20px; font-size: 14px; cursor: pointer; color: white; display: none; }
+.next-btn:hover { background: #0C447C; }
+.progress-bar { height: 4px; background: var(--color-border-tertiary); border-radius: 2px; margin-bottom: 1.5rem; }
+.progress-fill { height: 100%; background: #378ADD; border-radius: 2px; transition: width 0.3s; }
+.score-block { text-align: center; padding: 2rem 0; }
+.score-num { font-size: 48px; font-weight: 500; color: var(--color-text-primary); }
+.score-label { font-size: 15px; color: var(--color-text-secondary); margin-top: 4px; }
+.restart-btn { margin-top: 1.5rem; background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 8px 24px; font-size: 14px; cursor: pointer; color: var(--color-text-primary); }
+.restart-btn:hover { background: var(--color-background-secondary); }
+</style>
+
+<div class="trainer">
+  <div style="font-size: 18px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px;">Тренажёр: цепочка превращений спиртов</div>
+  <div style="font-size: 14px; color: var(--color-text-secondary); margin-bottom: 1.5rem;">Для каждого шага выбери продукт реакции и условия проведения</div>
+
+  <div class="progress-bar"><div class="progress-fill" id="prog" style="width:0%"></div></div>
+  <div class="chain-display" id="chain-display"><span style="font-size:13px; color: var(--color-text-secondary);">Цепочка появится здесь...</span></div>
+  <div id="step-area"></div>
+  <div id="score-area" style="display:none"></div>
+</div>
+
+<script>
+const steps = [
+  { from: "CH₂=CH₂ (этилен)", question: "Гидратация этилена. Что образуется?", productOptions: ["C₂H₅OH (этанол)", "CH₃OH (метанол)", "C₂H₅Cl (хлорэтан)", "CH₃CHO (этаналь)"], correctProduct: 0, conditionOptions: ["H₂O, H⁺, t°", "NaOH, t°", "KMnO₄", "H₂SO₄, 170°C"], correctCondition: 0 },
+  { from: "C₂H₅OH (этанол)", question: "Реакция с натрием. Что образуется?", productOptions: ["C₂H₅ONa + H₂↑", "CH₃COOH", "C₂H₅Cl", "C₂H₄ + H₂O"], correctProduct: 0, conditionOptions: ["Без условий", "H₂SO₄, 170°C", "H₂SO₄, 140°C", "KMnO₄"], correctCondition: 0 },
+  { from: "C₂H₅OH (этанол)", question: "Дегидратация при высокой температуре. Что образуется?", productOptions: ["CH₂=CH₂ (этилен)", "C₂H₅-O-C₂H₅ (диэтиловый эфир)", "CH₃COOH", "C₂H₅Br"], correctProduct: 0, conditionOptions: ["H₂SO₄, t > 170°C", "H₂SO₄, t < 140°C", "KMnO₄", "NaOH"], correctCondition: 0 },
+  { from: "C₂H₅OH (этанол)", question: "Межмолекулярная дегидратация при t ≈ 140°C. Что образуется?", productOptions: ["C₂H₅-O-C₂H₅ (диэтиловый эфир)", "CH₂=CH₂", "C₂H₅Cl", "CH₃COOC₂H₅"], correctProduct: 0, conditionOptions: ["H₂SO₄, t ≈ 140°C", "H₂SO₄, t > 170°C", "KMnO₄", "Без условий"], correctCondition: 0 },
+  { from: "C₂H₅OH (этанол)", question: "Мягкое окисление (CuO). Что образуется?", productOptions: ["CH₃CHO (этаналь)", "CH₃COOH (уксусная кислота)", "CO₂ + H₂O", "C₂H₅ONa"], correctProduct: 0, conditionOptions: ["CuO, t°", "KMnO₄, H⁺", "O₂, горение", "H₂SO₄"], correctCondition: 0 },
+  { from: "CH₃CHO (этаналь)", question: "Дальнейшее окисление. Что образуется?", productOptions: ["CH₃COOH (уксусная кислота)", "C₂H₅OH", "CO₂ + H₂O", "CH₂=CH₂"], correctProduct: 0, conditionOptions: ["KMnO₄ или K₂Cr₂O₇", "CuO, t°", "H₂SO₄, 170°C", "NaOH"], correctCondition: 0 },
+  { from: "CH₃COOH (уксусная кислота)", question: "Этерификация с этанолом. Что образуется?", productOptions: ["CH₃COOC₂H₅ (этилацетат)", "C₂H₅ONa", "CH₃COONa", "C₂H₄"], correctProduct: 0, conditionOptions: ["H₂SO₄ (кат.), t°", "NaOH", "KMnO₄", "Без условий"], correctCondition: 0 },
+  { from: "C₂H₅OH (этанол)", question: "Реакция с бромоводородом. Что образуется?", productOptions: ["C₂H₅Br (бромэтан)", "C₂H₅ONa", "CH₂=CH₂", "C₂H₅-O-C₂H₅"], correctProduct: 0, conditionOptions: ["HBr (конц.)", "Br₂, hν", "NaBr, H₂SO₄", "KMnO₄"], correctCondition: 0 },
+  { from: "C₂H₅Br (бромэтан)", question: "Щелочной гидролиз. Что образуется?", productOptions: ["C₂H₅OH (этанол)", "C₂H₅ONa", "CH₂=CH₂", "CH₃COOH"], correctProduct: 0, conditionOptions: ["NaOH (водн.), t°", "NaOH (спирт.), t°", "H₂SO₄", "KMnO₄"], correctCondition: 0 },
+  { from: "C₆H₁₂O₆ (глюкоза)", question: "Спиртовое брожение. Что образуется?", productOptions: ["C₂H₅OH + CO₂↑", "CH₃COOH", "C₂H₅ONa + H₂", "C₂H₄ + H₂O"], correctProduct: 0, conditionOptions: ["Ферменты (дрожжи)", "H₂SO₄", "KMnO₄", "CuO, t°"], correctCondition: 0 },
+  { from: "CO + H₂", question: "Каталитический синтез. Что образуется?", productOptions: ["CH₃OH (метанол)", "C₂H₅OH", "HCOOH", "CH₄ + H₂O"], correctProduct: 0, conditionOptions: ["250°C, 7 МПа, кат.", "Ферменты", "H₂SO₄, 170°C", "KMnO₄"], correctCondition: 0 },
+  { from: "(CH₃)₂CHOH (пропан-2-ол)", question: "Окисление вторичного спирта. Что образуется?", productOptions: ["(CH₃)₂C=O (ацетон)", "CH₃COOH", "CO₂ + H₂O", "CH₃CHO"], correctProduct: 0, conditionOptions: ["KMnO₄ или K₂Cr₂O₇", "CuO, t°", "O₂, горение", "H₂SO₄"], correctCondition: 0 },
+  { from: "CH₃-CH(OH)-CH₂-CH₃ (бутан-2-ол)", question: "Внутримолекулярная дегидратация (правило Зайцева). Что образуется?", productOptions: ["CH₃-CH=CH-CH₃ (бут-2-ен)", "CH₂=CH-CH₂-CH₃ (бут-1-ен)", "C₄H₁₀", "C₄H₉-O-C₄H₉"], correctProduct: 0, conditionOptions: ["H₂SO₄, t > 170°C", "H₂SO₄, t ≈ 140°C", "KMnO₄", "NaOH"], correctCondition: 0 },
+  { from: "C₂H₅OH (этанол)", question: "Полное сгорание. Что образуется?", productOptions: ["CO₂ + H₂O", "CO + H₂O", "CH₃COOH", "C₂H₄"], correctProduct: 0, conditionOptions: ["O₂ (воздух), t° поджигания", "KMnO₄", "H₂SO₄", "CuO"], correctCondition: 0 },
+  { from: "C₂H₅OH (этанол)", question: "Реакция с PCl₅ (галогенирование). Что образуется?", productOptions: ["C₂H₅Cl + HCl + POCl₃", "C₂H₅Br", "C₂H₄ + HCl", "C₂H₅OPCl₄"], correctProduct: 0, conditionOptions: ["PCl₅", "HCl (конц.)", "HBr", "Cl₂, hν"], correctCondition: 0 },
+  { from: "Глицерин (пропан-1,2,3-триол)", question: "Качественная реакция. Что наблюдается при добавлении Cu(OH)₂?", productOptions: ["Ярко-синее (васильковое) окрашивание", "Красный осадок Cu₂O", "Обесцвечивание раствора", "Выделение газа H₂"], correctProduct: 0, conditionOptions: ["Cu(OH)₂, свежеосаждённый", "Cu(OH)₂, нагревание", "CuO, t°", "CuSO₄"], correctCondition: 0 },
+  { from: "C₂H₅OH (этанол)", question: "Йодоформная проба. Что образуется?", productOptions: ["CHI₃ (жёлтый осадок) + HCOONa", "C₂H₅I", "CH₃COOH", "C₂H₅ONa + HI"], correctProduct: 0, conditionOptions: ["I₂ + NaOH", "I₂ + H₂SO₄", "HI", "KI + H₂SO₄"], correctCondition: 0 },
+  { from: "CH₃CH₂Cl (хлорэтан)", question: "Щелочной гидролиз в спиртовой среде. Что образуется?", productOptions: ["CH₂=CH₂ (этилен) + HCl", "C₂H₅OH", "C₂H₅ONa", "CH₃CHO"], correctProduct: 0, conditionOptions: ["NaOH (спирт.), t°", "NaOH (водн.), t°", "H₂O", "KMnO₄"], correctCondition: 0 },
+  { from: "Этан-1,2-диол (этиленгликоль)", question: "Реакция с натрием. Что образуется?", productOptions: ["NaO-CH₂-CH₂-ONa + H₂↑", "CH₂=CH₂ + H₂O", "CO₂ + H₂O", "HOCH₂CHO"], correctProduct: 0, conditionOptions: ["Na (металл), без нагр.", "NaOH (водн.)", "H₂SO₄", "KMnO₄"], correctCondition: 0 },
+  { from: "CH₃OH (метанол)", question: "Мягкое окисление (CuO). Что образуется?", productOptions: ["HCHO (формальдегид)", "HCOOH (муравьиная кислота)", "CO₂ + H₂O", "CH₃ONa"], correctProduct: 0, conditionOptions: ["CuO, t°", "KMnO₄", "O₂, горение", "K₂Cr₂O₇"], correctCondition: 0 }
+];
+
+let current = 0, score = 0, answered = false;
+let selectedProduct = null, selectedCondition = null;
+let chainItems = [];
+
+function renderChain() {
+  const cd = document.getElementById('chain-display');
+  if (!chainItems.length) { cd.innerHTML = '<span style="font-size:13px;color:var(--color-text-secondary);">Цепочка появится здесь...</span>'; return; }
+  cd.innerHTML = chainItems.map(item =>
+    `<div class="chain-item"><span class="substance-pill">${item.substance}</span>${item.arrow ? `<div class="arrow-block"><span class="arrow-cond">${item.cond}</span><span class="arrow-line">→</span></div>` : ''}</div>`
+  ).join('');
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+
+function renderStep() {
+  if (current >= steps.length) { renderScore(); return; }
+  answered = false; selectedProduct = null; selectedCondition = null;
+  const s = steps[current];
+  document.getElementById('prog').style.width = (current / steps.length * 100) + '%';
+
+  const sp = shuffle(s.productOptions.map((o,i) => ({label:o, oi:i})));
+  const sc = shuffle(s.conditionOptions.map((o,i) => ({label:o, oi:i})));
+
+  document.getElementById('step-area').innerHTML = `
+    <div class="step-panel">
+      <div class="step-num">Реакция ${current+1} из ${steps.length}</div>
+      <div class="step-question">${s.question}</div>
+      <div style="margin-bottom:12px;">Исходное вещество: <span class="current-substance">${s.from}</span></div>
+      <div class="section-label">Выбери продукт реакции</div>
+      <div class="options-grid">${sp.map(o=>`<button class="opt-btn" data-type="product" data-oi="${o.oi}" onclick="selectOpt(this,'product')">${o.label}</button>`).join('')}</div>
+      <div class="section-label" style="margin-top:4px;">Выбери условия проведения</div>
+      <div class="options-grid">${sc.map(o=>`<button class="opt-btn" data-type="cond" data-oi="${o.oi}" onclick="selectOpt(this,'cond')">${o.label}</button>`).join('')}</div>
+      <div class="feedback" id="feedback"></div>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:4px;">
+        <button class="confirm-btn" id="confirm-btn" onclick="checkAnswer()" disabled>Проверить</button>
+        <button class="next-btn" id="next-btn" onclick="nextStep()">Далее →</button>
+      </div>
+    </div>`;
+
+  if (!chainItems.length) { chainItems.push({substance: s.from, arrow:false, cond:''}); renderChain(); }
+}
+
+function selectOpt(btn, type) {
+  if (answered) return;
+  document.querySelectorAll(`.opt-btn[data-type="${type}"]`).forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  if (type === 'product') selectedProduct = parseInt(btn.dataset.oi);
+  else selectedCondition = parseInt(btn.dataset.oi);
+  document.getElementById('confirm-btn').disabled = (selectedProduct === null || selectedCondition === null);
+}
+
+function checkAnswer() {
+  if (answered) return;
+  answered = true;
+  const s = steps[current];
+  const pc = selectedProduct === s.correctProduct;
+  const cc = selectedCondition === s.correctCondition;
+
+  document.querySelectorAll('.opt-btn').forEach(b => {
+    b.disabled = true;
+    const oi = parseInt(b.dataset.oi);
+    const type = b.dataset.type;
+    if (type === 'product') {
+      if (oi === s.correctProduct) b.classList.add('correct');
+      else if (oi === selectedProduct) b.classList.add('wrong');
+    } else {
+      if (oi === s.correctCondition) b.classList.add('correct');
+      else if (oi === selectedCondition) b.classList.add('wrong');
+    }
+    b.classList.remove('selected');
+  });
+
+  const fb = document.getElementById('feedback');
+  if (pc && cc) {
+    score++;
+    fb.textContent = '✓ Верно! ' + s.productOptions[s.correctProduct] + ' при условии: ' + s.conditionOptions[s.correctCondition];
+    fb.className = 'feedback show ok';
+  } else {
+    let msg = '✗ Ошибка. ';
+    if (!pc) msg += 'Продукт: ' + s.productOptions[s.correctProduct] + '. ';
+    if (!cc) msg += 'Условия: ' + s.conditionOptions[s.correctCondition] + '.';
+    fb.textContent = msg;
+    fb.className = 'feedback show fail';
+  }
+
+  document.getElementById('confirm-btn').style.display = 'none';
+  document.getElementById('next-btn').style.display = 'inline-block';
+
+  const last = chainItems[chainItems.length-1];
+  if (last) { last.arrow = true; last.cond = s.conditionOptions[s.correctCondition]; }
+  chainItems.push({substance: s.productOptions[s.correctProduct], arrow:false, cond:''});
+  renderChain();
+}
+
+function nextStep() { current++; renderStep(); }
+
+function renderScore() {
+  document.getElementById('step-area').style.display = 'none';
+  document.getElementById('prog').style.width = '100%';
+  const pct = Math.round(score / steps.length * 100);
+  const emoji = pct >= 80 ? '🎉' : pct >= 50 ? '👍' : '📚';
+  const msg = pct >= 80 ? 'Отличный результат!' : pct >= 50 ? 'Хороший результат, продолжай!' : 'Нужно повторить материал.';
+  document.getElementById('score-area').style.display = 'block';
+  document.getElementById('score-area').innerHTML = `
+    <div class="score-block">
+      <div style="font-size:32px;margin-bottom:8px;">${emoji}</div>
+      <div class="score-num">${score} / ${steps.length}</div>
+      <div class="score-label">${msg}</div>
+      <div style="font-size:14px;color:var(--color-text-secondary);margin-top:8px;">${pct}% правильных ответов</div>
+      <button class="restart-btn" onclick="restart()">Начать заново</button>
+    </div>`;
+}
+
+function restart() {
+  current = 0; score = 0; answered = false; selectedProduct = null; selectedCondition = null; chainItems = [];
+  document.getElementById('step-area').style.display = 'block';
+  document.getElementById('score-area').style.display = 'none';
+  renderChain(); renderStep();
+}
+
+renderStep();
+</script>
